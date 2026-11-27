@@ -4,7 +4,7 @@
 // token view. No network: every byte it shows is in data.js.
 //
 // The page recomputes each row's implied value from the snapshot figures
-// with the same radar-2 formula main.ts uses, so the page and board.json
+// with the same formula main.ts uses, so the page and board.json
 // visibly agree. Hash states (for screenshots and links):
 //   #detail=<slug>  open one protocol's detail view
 //   #filter=<category>  filter the board to one category
@@ -46,7 +46,7 @@
     });
   }
 
-  // radar-2, the same arithmetic main.ts runs: base TVL x 0.30, growth
+  // The model's arithmetic, the same main.ts runs: base TVL x 0.30, growth
   // clamped to [-50, 150] at weight 0.6, maturity 0.7 + 0.3 over 1460 days,
   // breadth 1 + 0.02 per chain up to 5.
   function recompute(row) {
@@ -105,7 +105,7 @@
       '<div class="stat"><b>' + DATA.early_size + '</b><span>Early finds</span></div>' +
       '<div class="stat"><b>' + DATA.live_size + '</b><span>Live tokens</span></div>' +
       '<div class="stat"><b>' + fmtUsd(DATA.rows[0] ? DATA.rows[0].implied_value_usd : 0) + '</b><span>Top implied value</span></div></div>';
-    html += '<div class="model"><h2>How the value is worked out (radar-2)</h2>' +
+    html += '<div class="model"><h2>How the value is worked out (' + esc(DATA.model_version) + ')</h2>' +
       '<p>implied value = TVL \u00d7 0.30 \u00d7 (1 + clamped 7-day growth \u00d7 0.6) \u00d7 maturity (0.7\u20131.0 over 4 years without a token) \u00d7 breadth (1 + 0.02 per chain, up to 5). ' +
       'No name is special-cased: one function scores every row, and this page recomputes each row from the same figures. ' +
       'A protocol is said to <i>record</i> no token, never that it has none — its DefiLlama record may simply not carry one.</p></div>';

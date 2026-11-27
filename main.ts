@@ -1,7 +1,7 @@
 // Token Radar entry (Node 22, standard library only).
 //
 // Reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>),
-// scores every pre-token protocol with the radar-2 model in lib/radar.ts,
+// scores every pre-token protocol with the radar-3 model in lib/radar.ts,
 // writes the ranked board to /output/board.json, the dashboard's data to
 // /output/data.js, copies this repository's dashboard/ and screenshots/ to
 // /output, and writes /output/dossier.json with the vendored make.fun
@@ -13,7 +13,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { boardIssue, buildRadar, dataScript, parseSnapshot } from './lib/radar.ts';
+import { boardIssue, buildRadar, dataScript, isRankable, parseSnapshot } from './lib/radar.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -42,6 +42,19 @@ const { board, radar } = buildRadar(snapshot);
 const issue = boardIssue(board, snapshot);
 if (issue !== null) {
   process.stderr.write(`token radar: the model wrote a board the gate refuses: ${issue}\n`);
+  process.exit(1);
+}
+// The board must rank every rankable pre-token protocol in the snapshot, not
+// just the watchlist and the small ones: a floor cut once hid 20 of them,
+// including the protocol whose implied value would rank #2. Refuse to hand
+// in a board with a coverage hole rather than silently ranking a subset.
+const onBoard = new Set(board.map((r) => r.slug));
+const rankable = snapshot.protocols.filter(isRankable);
+const uncovered = rankable.filter((p) => !onBoard.has(p.slug));
+if (uncovered.length > 0) {
+  process.stderr.write(
+    `token radar: the board leaves ${uncovered.length} rankable pre-token protocol${uncovered.length === 1 ? '' : 's'} out: ${uncovered.slice(0, 5).map((p) => p.slug).join(', ')}\n`,
+  );
   process.exit(1);
 }
 
@@ -82,6 +95,6 @@ writeFileSync(
 );
 
 process.stdout.write(
-  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside)\n` +
+  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside), all ${rankable.length} rankable pre-token protocols covered\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')}, ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );

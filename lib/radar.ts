@@ -1,4 +1,4 @@
-// Token Radar — my own valuation model (radar-2).
+// Token Radar — my own valuation model (radar-3).
 //
 // The snapshot is the sealed DefiLlama record. Every ranked row is a protocol
 // that records no token (no market cap, no CoinGecko id, no symbol). The board
@@ -69,7 +69,7 @@ export const MODEL: ModelConstants = {
   breadth_max_chains: 5,
 };
 
-export const MODEL_VERSION = 'radar-2';
+export const MODEL_VERSION = 'radar-3';
 
 export interface FarmStep {
   text: string;
@@ -214,10 +214,16 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
     const p = index.get(slug);
     if (p !== undefined) chosen.set(slug, p);
   }
-  // Every other rankable pre-token protocol below the floor, by TVL. The
-  // watchlist is the floor, never the ceiling: these are the early finds.
+  // Every other rankable pre-token protocol in the snapshot, by TVL — above
+  // the floor as well as below it. The floor used to cut the early finds off
+  // at $50M of TVL, which hid the largest pre-token protocols in the whole
+  // universe: on the sealed snapshot it drops 20 rankable rows, including a
+  // $2.76B-TVL protocol whose implied value would rank #2 on the board. A
+  // radar that answers "which pre-token protocol is worth farming next" can
+  // not leave its #2 answer off the board, so the board is the watchlist
+  // plus every rankable pre-token protocol, never a hand-picked list of names.
   const early = snapshot.protocols
-    .filter((p) => !chosen.has(p.slug) && isRankable(p) && p.tvl_usd < snapshot.floor_usd)
+    .filter((p) => !chosen.has(p.slug) && isRankable(p))
     .sort((a, b) => b.tvl_usd - a.tvl_usd || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
   for (const p of early) chosen.set(p.slug, p);
 
